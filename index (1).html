@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class Chess Federation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#f7f2e7;font-family:Arial,sans-serif;text-align:center}
+header{padding:30px 15px;background:#172b2a;color:#e3c46b}h1{margin:8px}main{max-width:520px;margin:auto;padding:20px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;margin:20px auto;border:4px solid #34463a}
+.square{position:relative;aspect-ratio:1;border:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,8vw,53px);cursor:pointer;font-family:"Segoe UI Symbol","DejaVu Sans",serif}
+.light{background:#eeeed2}.dark{background:#769656}.selected{background:#e8ce59}.target:after{content:"";position:absolute;width:20%;aspect-ratio:1;background:#344b32;border-radius:50%;opacity:.5}
+.white{color:#fffdf4;text-shadow:-1px -1px 1px #222,1px 1px 1px #222}.black{color:#161616;text-shadow:1px 1px 1px #eee}
+button.control{padding:12px 18px;background:#d8b65c;color:#142020;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px}
+#feedback{min-height:55px;line-height:1.5} .progress{color:#d8b65c}
+</style></head><body>
+<header><div>♟</div><h1>Class Chess Federation</h1><div>Think. Strategize. Conquer.</div></header>
+<main><p class="progress" id="progress"></p><h2 id="title"></h2><p id="question"></p><div class="board" id="board"></div><p id="feedback" aria-live="polite"></p>
+<button class="control" id="hint">Hint</button><button class="control" id="restart">Restart</button><button class="control" id="next">Next lesson →</button></main>
+<script type="module">
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/dist/esm/chess.js';
+const lessons=[
+{title:'Control the center',fen:null,question:'You are White. Move the pawn in front of your king two squares forward.',answer:'e2e4',hint:'Move the e2 pawn to e4.',explanation:'Correct! e4 controls d5 and f5 and opens lines for your bishop and queen.'},
+{title:'Develop your knight',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',question:'Develop the knight from g1 to attack the center.',answer:'g1f3',hint:'Move the knight from g1 to f3.',explanation:'Correct! Nf3 develops a piece and attacks the e5 pawn.'}
+];
+const symbols={p:'♟︎',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+let current=0,game,selected=null,solved=false,score=0;
+const board=document.querySelector('#board'),feedback=document.querySelector('#feedback');
+function load(){const l=lessons[current];game=l.fen?new Chess(l.fen):new Chess();selected=null;solved=false;feedback.textContent='';document.querySelector('#title').textContent=l.title;document.querySelector('#question').textContent=l.question;document.querySelector('#progress').textContent=`Lesson ${current+1} of ${lessons.length} • ${score} XP`;document.querySelector('#next').disabled=true;document.querySelector('#next').style.opacity=.5;render();}
+function render(){board.replaceChildren();const position=game.board();for(let r=0;r<8;r++)for(let c=0;c<8;c++){const square='abcdefgh'[c]+(8-r),piece=position[r][c],b=document.createElement('button');b.className='square '+((r+c)%2?'dark':'light');b.setAttribute('aria-label',square+(piece?' '+piece.type:''));if(piece){const span=document.createElement('span');span.className=piece.color==='w'?'white':'black';span.textContent=symbols[piece.type];b.append(span);}if(selected===square)b.classList.add('selected');if(selected&&game.moves({square:selected,verbose:true}).some(m=>m.to===square))b.classList.add('target');b.onclick=()=>choose(square);board.append(b);}}
+function choose(square){if(solved)return;const piece=game.get(square);if(piece&&piece.color==='w'){selected=square;render();return;}if(!selected)return;const move=game.moves({square:selected,verbose:true}).find(m=>m.to===square);if(!move){feedback.textContent='Illegal move. Try again.';selected=null;render();return;}if(move.from+move.to+(move.promotion||'')!==lessons[current].answer){feedback.textContent='Not quite! Try again or use the hint.';selected=null;render();return;}game.move({from:move.from,to:move.to,promotion:move.promotion});solved=true;score+=10;selected=null;feedback.textContent=lessons[current].explanation+' You earned 10 XP!';document.querySelector('#next').disabled=false;document.querySelector('#next').style.opacity=1;render();}
+document.querySelector('#hint').onclick=()=>{feedback.textContent=lessons[current].hint;};document.querySelector('#restart').onclick=()=>{if(solved)score-=10;load();};document.querySelector('#next').onclick=()=>{if(!solved)return;if(current<lessons.length-1){current++;load();}else{feedback.textContent=`Congratulations! You completed all lessons and earned ${score} XP.`;}};
+load();
+</script></body></html>
